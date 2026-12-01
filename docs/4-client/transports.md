@@ -23,7 +23,7 @@ stateDiagram-v2
 - Opened with `net.connect({ host, port })` from `node:net` and `socket.setNoDelay(true)`. In the FullStacked runtime `node:net` is the runtime's shim.
 - It is the first transport and the only one that is always there: from the moment `connect()` resolves, every API works over it, with no waiting for ICE.
 - It carries everything the Server must see (handshake, presence, signaling, state writes, inspection) and every frame for peers without an open link.
-- Its `close` event is how the Server detects departures; the heartbeat (`ping` / `pong`) covers connections that die silently. See [Protocol Spec › Keep-Alive](../1-concepts/protocol-spec.md#65-keep-alive-and-closing).
+- Its `close` event is how the Server detects departures; the heartbeat (`ping` / `pong`) covers connections that die silently. The Client pings after `heartbeat.intervalMs` without sending _or_ without receiving: a Client that only sends (ephemeral broadcasts, which get no reply) would otherwise hear nothing and drop itself with `heartbeat_timeout` every `heartbeat.timeoutMs`. See [Protocol Spec › Keep-Alive](../1-concepts/protocol-spec.md#65-keep-alive-and-closing).
 
 ### Why TCP is the fallback
 
@@ -100,4 +100,5 @@ A Client is socket-only when `RTCPeerConnection` is not a function, or when it w
 ## 5. Test Contract
 
 - Unit (`test/fallback-transport.test.ts`, with `test/fake-rtc.ts`): initiator choice; no offer to socket-only or inspector peers, nor to peers sharing no channel; link closed after the grace period once no channel is shared; links between two devices of the same `peerId`; frames go over the socket before the link opens and over the link after; `deliveredTo` contents; the socket is skipped entirely when every peer is linked, unless an inspector observes the channel; dedup across a transport switch; oversize frames on the socket; failure deadline and single retry; link frames for an unsubscribed channel dropped.
+- Unit (`test/lifecycle.test.ts`): a Client sending ephemeral broadcasts faster than `heartbeat.intervalMs`, with nothing coming back, still pings and stays connected past `heartbeat.timeoutMs`.
 - Integration: FullStacked CLI peers are socket-only; two FullStacked webview pages open a real link over loopback and stop using the Server for their traffic (checked with `schema` counters). See [Testing](../5-development/testing.md).

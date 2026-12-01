@@ -172,7 +172,9 @@ export class Connection extends EventEmitter {
         this.heartbeat = setInterval(() => {
             const now = Date.now();
             if (now - this.lastReceived > timeoutMs) return this.destroy("heartbeat_timeout");
-            if (now - this.lastSent >= intervalMs) {
+            // Idle either way: a client that only sends (ephemeral broadcasts get no reply) still
+            // needs the Server's pong to know the socket is alive.
+            if (now - this.lastSent >= intervalMs || now - this.lastReceived >= intervalMs) {
                 try {
                     this.send({ type: "ping" });
                 } catch {}

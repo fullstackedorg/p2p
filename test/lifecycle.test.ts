@@ -58,6 +58,23 @@ test("heartbeat: silent sessions time out, idle clients stay alive with pings", 
     assert.deepEqual(left.map((p) => p.sessionId).length, 1);
 });
 
+test("heartbeat: a client that only sends (ephemeral broadcasts, no replies) still pings and stays connected", async () => {
+    const { port } = await startServer({ heartbeatIntervalMs: 100, heartbeatTimeoutMs: 400 });
+    const sender = await connectClient(port);
+    const listener = await connectClient(port);
+    const board = await join(sender);
+    await join(listener);
+    const drops = collect(sender, "disconnected");
+    const timer = setInterval(
+        () => void board.broadcast("tick", { ephemeral: true }).catch(() => {}),
+        30
+    );
+    await sleep(1200);
+    clearInterval(timer);
+    assert.deepEqual(drops, []);
+    assert.equal(sender.connected, true);
+});
+
 test("a dropped connection reconnects with the same identity; pending calls reject DISCONNECTED", async () => {
     const { port } = await startServer();
     const a = await connectClient(port, "rw", { deviceId: "dev-a" });

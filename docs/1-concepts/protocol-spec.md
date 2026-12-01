@@ -407,7 +407,7 @@ Nothing is pushed to sessions that do not follow; `query stats` reads them once 
 
 | Frame                        | Direction | Notes                                                                                               |
 | :--------------------------- | :-------- | :-------------------------------------------------------------------------------------------------- |
-| `ping`                       | C → S     | Sent by the Client when it has sent nothing for `heartbeat.intervalMs`.                             |
+| `ping`                       | C → S     | Sent by the Client when it has sent nothing, or received nothing, for `heartbeat.intervalMs`.       |
 | `pong`                       | S → C     | Answer to `ping`.                                                                                   |
 | `bye`                        | C → S     | Clean close (`p2p.close()`): the Server removes the session immediately with reason `client_close`. |
 | `close { reason, message? }` | S → C     | Sent before the Server ends a socket. Always the last frame.                                        |
@@ -457,7 +457,7 @@ Reliable frames are never dropped; they queue in the socket buffer. A recipient 
 | Connect timeout        | `connectTimeoutMs` (10 s)             | Client: TCP connect + `connected`.                                 |
 | Ack timeout            | 10 s                                  | Client: any frame with `reqId`.                                    |
 | Request timeout        | `timeoutMs` (default 10 s, max 120 s) | Client: `request()` reply.                                         |
-| Heartbeat interval     | `P2P_HEARTBEAT_INTERVAL` (10 s)       | Client sends `ping` when idle for this long.                       |
+| Heartbeat interval     | `P2P_HEARTBEAT_INTERVAL` (10 s)       | Client sends `ping` after this long without sending or receiving.  |
 | Heartbeat timeout      | `P2P_HEARTBEAT_TIMEOUT` (30 s)        | Server closes; Client treats the socket as lost.                   |
 | Link open deadline     | 15 s                                  | Client: offer to `p2p-reliable` open.                              |
 | Link retry             | once, after 30 s, fresh negotiation   | Initiator only.                                                    |
